@@ -1,24 +1,21 @@
 """Capture BBC Persian as a static offline .bpack (ZIP)."""
-import argparse
 import hashlib
-import os
 import re
 import ssl
 import sys
-import time
-from collections import deque
-from assets import Assets, download
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
-from zipfile import ZIP_DEFLATED, ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from shared.engine import capture as capture_site, run_cli
+from shared.assets import download, Assets as SiteAssets
 
 import certifi
 from bs4 import BeautifulSoup
 
 HOME = "https://www.bbc.com/persian"
+DOMAINS = ("bbc.com", "bbc.co.uk", "bbci.co.uk")
 LIVE_TV_PATH = "/persian/watch/bbc_persian_tv/live"
 
 
@@ -103,76 +100,15 @@ def filename(url):
     return f"{path}_{hashlib.sha256(url.encode()).hexdigest()[:16]}.html"
 
 
+class Assets(SiteAssets):
+    def __init__(self, stage, loader=download):
+        super().__init__(stage, loader, DOMAINS)
+
+
 def capture(output, depth, limit, delay, loader=fetch, asset_loader=download):
-    queue = deque([(HOME, 0)])
-    seen = {HOME}
-    files = {}
-    failed = 0
-    count = 0
-    with TemporaryDirectory(dir=output.parent) as directory:
-        stage = Path(directory)
-        assets = Assets(stage, asset_loader)
-        while queue and (limit is None or count < limit):
-            url, level = queue.popleft()
-            if url in files:
-                continue
-            try:
-                if count or failed:
-                    time.sleep(delay)
-                final, raw = loader(url)
-                if final in files:
-                    files[url] = files[final]
-                    continue
-                html, links = flatten(raw, final, assets)
-            except (ValueError, HTTPError, URLError, OSError) as exc:
-                if url == HOME:
-                    raise RuntimeError(f"homepage capture failed: {exc}") from exc
-                print(f"Skipped {url}: {exc}", file=sys.stderr)
-                failed += 1
-                continue
-            name = filename(HOME if url == HOME else final)
-            files[url] = files[final] = name
-            (stage / name).write_text(html, encoding="utf-8")
-            count += 1
-            print(f"[depth {level}] {url}", flush=True)
-            if level < depth:
-                for link in links:
-                    if link not in seen:
-                        seen.add(link)
-                        queue.append((link, level + 1))
-
-        archive = stage / "capture.zip"
-        destinations = {filename(url): name for url, name in files.items()}
-        with ZipFile(archive, "w", ZIP_DEFLATED) as pack:
-            for asset in assets.directory.iterdir():
-                pack.write(asset, "assets/" + asset.name)
-            for name in sorted(set(files.values())):
-                doc = BeautifulSoup((stage / name).read_text(encoding="utf-8"), "html.parser")
-                for anchor in doc.select("a[href]"):
-                    target, sep, fragment = anchor["href"].partition("#")
-                    if target in destinations:
-                        anchor["href"] = destinations[target] + sep + fragment
-                    else:
-                        del anchor["href"]
-                pack.writestr(name, str(doc))
-        os.replace(archive, output)
-    return count, failed
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--depth", type=int, choices=range(4), default=3)
-    parser.add_argument("--max-pages", type=int, help="optional limit including the homepage")
-    parser.add_argument("--output", type=Path, default=Path("bbcpersian.bpack"))
-    args = parser.parse_args()
-    if args.max_pages is not None and args.max_pages < 1:
-        parser.error("--max-pages must be positive")
-    try:
-        count, failed = capture(args.output, args.depth, args.max_pages, 0.5)
-    except (RuntimeError, OSError) as exc:
-        parser.exit(1, f"{exc}\n")
-    print(f"Saved {count} pages to {args.output}; {failed} failed.")
+    return capture_site(output, depth, limit, delay, loader, asset_loader, home=HOME,
+                        filename=filename, flatten=flatten, domains=DOMAINS)
 
 
 if __name__ == "__main__":
-    main()
+    run_cli(capture, __doc__, "bbcpersian.bpack")

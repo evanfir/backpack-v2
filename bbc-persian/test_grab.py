@@ -5,8 +5,7 @@ from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
-from assets import Assets
-from grab import HOME, capture, filename, flatten
+from grab import Assets, HOME, capture, filename, flatten
 
 
 class CaptureTests(unittest.TestCase):

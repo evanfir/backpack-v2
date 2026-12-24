@@ -1,4 +1,4 @@
-"""Localize the static assets used by BBC Persian's server-rendered pages."""
+"""Localize static assets from the configured site and its CDNs."""
 import base64
 import hashlib
 import mimetypes
@@ -7,7 +7,7 @@ import ssl
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import urldefrag, urljoin, urlsplit
+from urllib.parse import quote, urldefrag, urljoin, urlsplit
 from urllib.request import HTTPSHandler, Request, build_opener
 
 import certifi
@@ -19,16 +19,19 @@ CSS_IMPORT = re.compile(r"""(@import\s+)(["'])([^"']+)\2""", re.I)
 def download(url):
     context = ssl.create_default_context()
     context.load_verify_locations(certifi.where())
-    request = Request(url, headers={"User-Agent": "Backpack-Offline-Capture/1.0"})
+    # urllib needs an ASCII request target; media filenames can contain Farsi.
+    request = Request(quote(url, safe=":/?%&=+@!$'()*,;~-._"),
+                      headers={"User-Agent": "Backpack-Offline-Capture/1.0"})
     with build_opener(HTTPSHandler(context=context)).open(request, timeout=25) as response:
         return response.url, response.headers.get_content_type(), response.read()
 
 
 class Assets:
-    def __init__(self, stage, loader=download):
+    def __init__(self, stage, loader, domains):
         self.directory = stage / "assets"
         self.directory.mkdir()
         self.loader = loader
+        self.domains = domains
         self.names = {}
 
     def save(self, url):
@@ -37,7 +40,7 @@ class Assets:
         host = urlsplit(url).hostname or ""
         if urlsplit(url).scheme != "https" or not any(
             host == domain or host.endswith("." + domain)
-            for domain in ("bbc.com", "bbc.co.uk", "bbci.co.uk")
+            for domain in self.domains
         ):
             return ""
         self.names[url] = ""
