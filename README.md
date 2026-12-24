@@ -9,6 +9,7 @@ From this directory run a capture:
     .venv/bin/python radio-zamaneh/grab.py --depth 3 --output radio-zamaneh/radiozamaneh.bpack
     .venv/bin/python voa-farsi/grab.py --depth 3 --output voa-farsi/voafarsi.bpack
     .venv/bin/python iran-international/grab.py --depth 3 --output iran-international/iranintl.bpack
+    .venv/bin/python iranwire/grab.py --depth 3 --output iranwire/iranwire.bpack
 
 Depth is the number of links from the homepage (0–3). Add `--max-pages 10` for
 a small capture. Extract the entire ZIP-compatible .bpack to an empty folder
