@@ -17,3 +17,13 @@ are inactive. Photos and layout assets are retained; scripts and players are not
 [Existing BBC preview](bbc-persian/offline-linked-preview/index.html) ·
 [Radio Zamaneh preview](radio-zamaneh/offline-preview/index.html) ·
 [VOA Farsi preview](voa-farsi/offline-preview/index.html)
+
+## Viewer
+
+Open a .bpack directly in your default browser without extracting it:
+
+    .venv/bin/python viewer/viewer.py voa-farsi/preview.bpack
+
+Use any package path, or omit it to choose a file with the desktop picker.
+Keep the viewer running while reading. It serves only the open archive on
+your computer; press Ctrl+C in the terminal to stop it.
