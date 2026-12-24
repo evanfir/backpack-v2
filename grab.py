@@ -58,7 +58,7 @@ def flatten(raw, base, assets):
     if not doc.find("main"):
         raise ValueError("no main content")
     for tag in doc.select("script, iframe, template, object, embed, video, audio, source, track, "
-                          "canvas, form, base, meta[http-equiv], noscript"):
+                          "canvas, form, base, meta[http-equiv], noscript, footer, [role~='contentinfo']"):
         tag.decompose()
     if doc.head:
         policy = doc.new_tag("meta", attrs={"http-equiv": "Content-Security-Policy",
