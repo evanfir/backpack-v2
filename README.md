@@ -13,6 +13,7 @@ From this directory run a capture:
     .venv/bin/python radio-farda/grab.py --depth 3 --output radio-farda/radiofarda.bpack
     .venv/bin/python dw-persian/grab.py --depth 3 --output dw-persian/dw-persian.bpack
     .venv/bin/python euronews-persian/grab.py --depth 3 --output euronews-persian/euronews.bpack
+    .venv/bin/python hrana/grab.py --depth 3 --output hrana/hrana.bpack
 
 Depth is the number of links from the homepage (0–3). Add `--max-pages 10` for
 a small capture. Extract the entire ZIP-compatible .bpack to an empty folder
@@ -25,7 +26,8 @@ are inactive. Photos and layout assets are retained; scripts and players are not
 [Iran International preview](iran-international/offline-preview/index.html) ·
 [Radio Farda preview](radio-farda/offline-preview/index.html) ·
 [DW Persian preview](dw-persian/offline-preview/index.html) ·
-[Euronews Persian preview](euronews-persian/offline-preview/index.html)
+[Euronews Persian preview](euronews-persian/offline-preview/index.html) ·
+[HRANA preview](hrana/offline-preview/index.html)
 
 ## Viewer
 
