@@ -19,6 +19,7 @@ import certifi
 from bs4 import BeautifulSoup
 
 HOME = "https://www.bbc.com/persian"
+LIVE_TV_PATH = "/persian/watch/bbc_persian_tv/live"
 
 
 def page_url(base, href):
@@ -38,8 +39,9 @@ def page_url(base, href):
 
 class PersianRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not page_url(req.full_url, newurl):
-            raise ValueError("redirect outside BBC Persian")
+        target = page_url(req.full_url, newurl)
+        if not target or urlsplit(target).path == LIVE_TV_PATH:
+            raise ValueError("redirect outside capture scope")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -53,12 +55,23 @@ def fetch(url):
         return page_url(url, response.url), response.read().decode("utf-8-sig")
 
 
+def remove_language_and_newsletter_banners(doc):
+    for banner in doc.select("[data-testid^='message-banner'], [data-e2e='podcast-promo']"):
+        heading = banner.select_one("h2, #podcast-promo")
+        if heading:
+            title = "".join(heading.stripped_strings).replace("\u200c", "").replace(" ", "")
+            if title in {"خبرنامه‌بی‌بی‌سی‌فارسی".replace("\u200c", ""), "اخباربهزبانهایدیگر"}:
+                banner.decompose()
+
+
 def flatten(raw, base, assets):
     doc = BeautifulSoup(raw, "html.parser")
     if not doc.find("main"):
         raise ValueError("no main content")
+    remove_language_and_newsletter_banners(doc)
     for tag in doc.select("script, iframe, template, object, embed, video, audio, source, track, "
-                          "canvas, form, base, meta[http-equiv], noscript, footer, [role~='contentinfo']"):
+                          "canvas, form, base, meta[http-equiv], noscript, footer, [role~='contentinfo'], "
+                          "[data-testid='social-links'], [data-testid^='social-links-']"):
         tag.decompose()
     if doc.head:
         policy = doc.new_tag("meta", attrs={"http-equiv": "Content-Security-Policy",
@@ -73,6 +86,9 @@ def flatten(raw, base, assets):
     for tag in doc.select("a[href]"):
         href = tag.attrs.pop("href")
         target = page_url(base, href)
+        if target and urlsplit(target).path == LIVE_TV_PATH:
+            tag.decompose()
+            continue
         if target:
             fragment = urlsplit(href).fragment
             tag["href"] = filename(target) + ("#" + fragment if fragment else "")
