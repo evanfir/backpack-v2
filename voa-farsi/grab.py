@@ -11,7 +11,7 @@ DOMAINS = ("ir.voanews.com", "gdb.voanews.com")
 EXCLUDED_PATHS = {"/voa-radio-broadcast", "/voa-tv-satellite-frequencies", "/newsletter",
                   "/s", "/navigation/allsites", "/programs/tv", "/p/6980.html"}
 
-site = PersianNewsSite(HOME, DOMAINS, EXCLUDED_PATHS)
+site = PersianNewsSite(HOME, DOMAINS, EXCLUDED_PATHS, compact=True)
 page_url = site.page_url
 filename = site.filename
 fetch = site.fetch
