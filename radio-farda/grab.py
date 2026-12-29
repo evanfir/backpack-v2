@@ -11,7 +11,7 @@ DOMAINS = ("www.radiofarda.com", "gdb.rferl.org")
 EXCLUDED_PATHS = {"/live", "/radio-programs", "/radio/digitalaudio", "/farda-podcasts",
                   "/video-reports", "/p/3021.html", "/rssfeeds", "/s", "/navigation/allsites", "/newsletter"}
 
-site = PersianNewsSite(HOME, DOMAINS, EXCLUDED_PATHS, home_aliases=("/p/2831.html",))
+site = PersianNewsSite(HOME, DOMAINS, EXCLUDED_PATHS, home_aliases=("/p/2831.html",), compact=True)
 page_url = site.page_url
 filename = site.filename
 fetch = site.fetch

@@ -70,3 +70,33 @@ class CaptureTests(unittest.TestCase):
                     self.assertEqual(doc.a.get("href"), expected)
                     for link in doc.select("[href]"):
                         self.assertIn(link["href"], archive.namelist())
+
+    def test_compact_photo_and_mobile_viewport(self):
+        from io import BytesIO
+        from PIL import Image
+
+        source = BytesIO()
+        Image.effect_noise((1800, 1000), 45).convert("RGB").save(source, "JPEG", quality=95)
+        original = source.getvalue()
+        raw = """<html><head></head><body><main><figure>
+            <img alt="عکس" src="/original.jpg" srcset="/small.jpg 320w, /medium.jpg 800w, /large.jpg 1800w">
+            <figcaption>شرح عکس</figcaption></figure></main></body></html>"""
+        calls = []
+
+        def asset(url):
+            calls.append(url)
+            return url, "image/jpeg", original
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "test.bpack"
+            capture(path, 0, None, 0, lambda url: (url, raw), asset)
+            with ZipFile(path) as archive:
+                doc = BeautifulSoup(archive.read("index.html").decode(), "html.parser")
+                self.assertEqual(doc.img["alt"], "عکس")
+                self.assertEqual(doc.figcaption.string, "شرح عکس")
+                self.assertEqual(len(doc.select('meta[name="viewport"]')), 1)
+                self.assertEqual(calls, ["https://www.bbc.com/medium.jpg"])
+                photo = archive.read(doc.img["src"])
+                self.assertLess(len(photo), len(original))
+                with Image.open(BytesIO(photo)) as decoded:
+                    self.assertEqual(decoded.width, 1200)

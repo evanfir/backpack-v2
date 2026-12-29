@@ -27,7 +27,8 @@ class PageRedirect(HTTPRedirectHandler):
 
 
 class PersianNewsSite:
-    def __init__(self, home, domains, excluded_paths, home_aliases=()):
+    def __init__(self, home, domains, excluded_paths, home_aliases=(), *, compact=False):
+        self.compact = compact
         self.home = home
         self.hosts = {urlsplit(home).hostname, urlsplit(home).hostname.removeprefix("www.")}
         self.domains = domains
@@ -115,4 +116,4 @@ class PersianNewsSite:
 
     def capture(self, output, depth, limit, delay, loader=None, asset_loader=download):
         return capture_site(output, depth, limit, delay, loader or self.fetch, asset_loader, home=self.home,
-                            filename=self.filename, flatten=self.flatten, domains=self.domains)
+                            filename=self.filename, flatten=self.flatten, domains=self.domains, compact=self.compact)

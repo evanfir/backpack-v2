@@ -13,7 +13,7 @@ from bs4 import BeautifulSoup
 from .assets import Assets
 
 
-def capture(output, depth, limit, delay, loader, asset_loader, *, home, filename, flatten, domains):
+def capture(output, depth, limit, delay, loader, asset_loader, *, home, filename, flatten, domains, compact=False):
     queue = deque([(home, 0)])
     seen = {home}
     files = {}
@@ -21,7 +21,7 @@ def capture(output, depth, limit, delay, loader, asset_loader, *, home, filename
     count = 0
     with TemporaryDirectory(dir=output.parent) as directory:
         stage = Path(directory)
-        assets = Assets(stage, asset_loader, domains)
+        assets = Assets(stage, asset_loader, domains, compact=compact)
         while queue and (limit is None or count < limit):
             url, level = queue.popleft()
             if url in files:

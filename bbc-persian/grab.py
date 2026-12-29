@@ -102,12 +102,12 @@ def filename(url):
 
 class Assets(SiteAssets):
     def __init__(self, stage, loader=download):
-        super().__init__(stage, loader, DOMAINS)
+        super().__init__(stage, loader, DOMAINS, compact=True)
 
 
 def capture(output, depth, limit, delay, loader=fetch, asset_loader=download):
     return capture_site(output, depth, limit, delay, loader, asset_loader, home=HOME,
-                        filename=filename, flatten=flatten, domains=DOMAINS)
+                        filename=filename, flatten=flatten, domains=DOMAINS, compact=True)
 
 
 if __name__ == "__main__":
