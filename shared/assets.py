@@ -29,21 +29,25 @@ def download(url):
 
 def compact_photo(data):
     """Keep small photos untouched and never enlarge the downloaded file."""
-    if len(data) <= 96 * 1024:
+    if len(data) <= 4 * 1024:
         return data
     from PIL import Image, ImageOps
 
     try:
         with Image.open(BytesIO(data)) as source:
-            if (source.format not in ("JPEG", "WEBP") or getattr(source, "is_animated", False)
-                    or source.mode not in ("RGB", "L")
+            if (source.format not in ("JPEG", "WEBP", "PNG") or getattr(source, "is_animated", False)
+                    or (source.format != "PNG" and source.mode not in ("RGB", "L"))
                     or source.width * source.height > 32_000_000):
                 return data
             photo = ImageOps.exif_transpose(source)
-            photo.thumbnail((1200, 1600), Image.Resampling.LANCZOS)
             output = BytesIO()
-            photo.save(output, source.format, quality=78, optimize=True,
-                       icc_profile=source.info.get("icc_profile") or b"")
+            if source.format == "PNG":
+                # Logos and text graphics benefit from lossless optimization.
+                photo.save(output, "PNG", optimize=True)
+            else:
+                photo.thumbnail((800, 1000), Image.Resampling.LANCZOS)
+                photo.save(output, source.format, quality=55, optimize=True,
+                           icc_profile=source.info.get("icc_profile") or b"")
             result = output.getvalue()
             return result if len(result) < len(data) else data
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
@@ -93,7 +97,7 @@ class Assets:
                 raise ValueError("not a static page asset")
             ext = mimetypes.guess_extension(mime) or Path(urlsplit(final).path).suffix
             name = hashlib.sha256(url.encode()).hexdigest()[:24] + ext
-            if self.compact and mime in ("image/jpeg", "image/webp"):
+            if self.compact and mime in ("image/jpeg", "image/webp", "image/png"):
                 data = compact_photo(data)
             self.names[url] = name
             if mime == "text/css" or ext == ".css":

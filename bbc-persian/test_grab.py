@@ -99,4 +99,4 @@ class CaptureTests(unittest.TestCase):
                 photo = archive.read(doc.img["src"])
                 self.assertLess(len(photo), len(original))
                 with Image.open(BytesIO(photo)) as decoded:
-                    self.assertEqual(decoded.width, 1200)
+                    self.assertEqual(decoded.width, 800)

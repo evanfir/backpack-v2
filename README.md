@@ -20,6 +20,11 @@ a small capture. Extract the entire ZIP-compatible .bpack to an empty folder
 and open index.html. Captured pages link locally; uncaptured destinations
 are inactive. Photos and layout assets are retained; scripts and players are not.
 
+To keep packages small, captures try a lower-quality encoding for static JPEG
+and WebP photos over 4 KiB, fitting them within 800 × 1000 pixels without
+upscaling. PNG graphics are optimized losslessly. A replacement is used only
+when smaller; tiny images and animations are left alone.
+
 [Existing BBC preview](bbc-persian/offline-linked-preview/index.html) ·
 [Radio Zamaneh preview](radio-zamaneh/offline-preview/index.html) ·
 [VOA Farsi preview](voa-farsi/offline-preview/index.html) ·
